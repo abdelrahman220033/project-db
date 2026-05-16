@@ -1,0 +1,205 @@
+{% extends "layout.html" %}
+{% block title %}{{ exam.title }} — ExamPro{% endblock %}
+
+{% block content %}
+<div class="exam-page">
+
+    <!-- Sticky Exam Header -->
+    <div class="exam-topbar glass-card">
+        <div class="exam-topbar-left">
+            <h2 class="exam-topbar-title lang-en">{{ exam.title }}</h2>
+            <h2 class="exam-topbar-title lang-ar" style="display:none">{{ exam.title_ar or exam.title }}</h2>
+        </div>
+        <div class="exam-topbar-center">
+            <!-- Progress bar -->
+            <div class="progress-wrap">
+                <div class="progress-bar-track">
+                    <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+                </div>
+                <span class="progress-label" id="progressLabel">0 / {{ questions|length }}</span>
+            </div>
+        </div>
+        <div class="exam-topbar-right">
+            <!-- Timer -->
+            <div class="exam-timer {{ 'timer-warning' if exam.duration <= 10 else '' }}" id="examTimer">
+                <i class="fa-solid fa-stopwatch"></i>
+                <span id="timerDisplay">{{ '%02d'|format(exam.duration) }}:00</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="exam-layout">
+
+        <!-- ── Question Navigation Sidebar ───────────────── -->
+        <aside class="question-nav glass-card">
+            <h3 class="nav-heading" data-en="Questions" data-ar="الأسئلة">Questions</h3>
+            <div class="question-nav-grid" id="questionNavGrid">
+                {% for q in questions %}
+                <button class="nav-btn" id="nav-{{ loop.index }}" onclick="goToQuestion({{ loop.index - 1 }})">
+                    {{ loop.index }}
+                </button>
+                {% endfor %}
+            </div>
+            <div class="nav-legend">
+                <span class="legend-item"><span class="legend-dot dot-answered"></span> <span data-en="Answered" data-ar="تمت الإجابة">Answered</span></span>
+                <span class="legend-item"><span class="legend-dot dot-current"></span> <span data-en="Current" data-ar="الحالي">Current</span></span>
+                <span class="legend-item"><span class="legend-dot dot-unanswered"></span> <span data-en="Unanswered" data-ar="لم تتم الإجابة">Unanswered</span></span>
+            </div>
+        </aside>
+
+        <!-- ── Question Panel ─────────────────────────────── -->
+        <div class="question-panel">
+            <form method="POST" action="{{ url_for('submit_exam') }}" id="examForm">
+                <input type="hidden" name="exam_id" value="{{ exam.id }}"/>
+
+                {% for q in questions %}
+                <div class="question-card glass-card" id="question-{{ loop.index0 }}"
+                     style="{{ 'display:none' if not loop.first else '' }}"
+                     data-index="{{ loop.index0 }}">
+
+                    <!-- Question Header -->
+                    <div class="question-header">
+                        <span class="question-number">
+                            <span data-en="Question" data-ar="السؤال">Question</span>
+                            {{ loop.index }} / {{ questions|length }}
+                        </span>
+                        <span class="question-type-badge">
+                            {% if q.question_type == 'mcq' %}
+                            <i class="fa-solid fa-list-ul"></i> MCQ
+                            {% else %}
+                            <i class="fa-solid fa-toggle-on"></i>
+                            <span data-en="True / False" data-ar="صح / خطأ">True / False</span>
+                            {% endif %}
+                        </span>
+                        <span class="question-points">
+                            {{ q.points }} <span data-en="pt" data-ar="نقطة">pt</span>
+                        </span>
+                    </div>
+
+                    <!-- Question Text -->
+                    <div class="question-text">
+                        <p class="lang-en">{{ q.question_text }}</p>
+                        <p class="lang-ar" style="display:none">{{ q.question_text_ar or q.question_text }}</p>
+                    </div>
+
+                    <!-- Choices -->
+                    <div class="choices-list">
+                        {% if q.question_type == 'mcq' %}
+                            {% for c in q.choices %}
+                            <label class="choice-label" for="q{{ q.id }}_{{ c.choice_key }}">
+                                <input type="radio"
+                                       name="question_{{ q.id }}"
+                                       id="q{{ q.id }}_{{ c.choice_key }}"
+                                       value="{{ c.choice_key }}"
+                                       class="choice-radio"
+                                       onchange="markAnswered({{ loop.index0 }})"/>
+                                <span class="choice-key">{{ c.choice_key }}</span>
+                                <span class="choice-text lang-en">{{ c.choice_text }}</span>
+                                <span class="choice-text lang-ar" style="display:none">{{ c.choice_text_ar or c.choice_text }}</span>
+                                <span class="choice-check"><i class="fa-solid fa-check"></i></span>
+                            </label>
+                            {% endfor %}
+                        {% else %}
+                            <!-- True / False -->
+                            <label class="choice-label tf-label" for="q{{ q.id }}_true">
+                                <input type="radio"
+                                       name="question_{{ q.id }}"
+                                       id="q{{ q.id }}_true"
+                                       value="True"
+                                       class="choice-radio"
+                                       onchange="markAnswered({{ loop.index0 }})"/>
+                                <span class="tf-icon tf-true"><i class="fa-solid fa-check"></i></span>
+                                <span class="lang-en">True</span>
+                                <span class="lang-ar" style="display:none">صح</span>
+                                <span class="choice-check"><i class="fa-solid fa-check"></i></span>
+                            </label>
+                            <label class="choice-label tf-label" for="q{{ q.id }}_false">
+                                <input type="radio"
+                                       name="question_{{ q.id }}"
+                                       id="q{{ q.id }}_false"
+                                       value="False"
+                                       class="choice-radio"
+                                       onchange="markAnswered({{ loop.index0 }})"/>
+                                <span class="tf-icon tf-false"><i class="fa-solid fa-times"></i></span>
+                                <span class="lang-en">False</span>
+                                <span class="lang-ar" style="display:none">خطأ</span>
+                                <span class="choice-check"><i class="fa-solid fa-check"></i></span>
+                            </label>
+                        {% endif %}
+                    </div>
+
+                    <!-- Navigation Buttons -->
+                    <div class="question-footer">
+                        {% if not loop.first %}
+                        <button type="button" class="btn btn-outline" onclick="prevQuestion()">
+                            <i class="fa-solid fa-chevron-left"></i>
+                            <span data-en="Previous" data-ar="السابق">Previous</span>
+                        </button>
+                        {% else %}
+                        <span></span>
+                        {% endif %}
+
+                        {% if not loop.last %}
+                        <button type="button" class="btn btn-primary" onclick="nextQuestion()">
+                            <span data-en="Next" data-ar="التالي">Next</span>
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                        {% else %}
+                        <!-- Submit on last question -->
+                        <button type="button" class="btn btn-success btn-glow" onclick="confirmSubmit()">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span data-en="Submit Exam" data-ar="تسليم الاختبار">Submit Exam</span>
+                        </button>
+                        {% endif %}
+                    </div>
+
+                </div>
+                {% endfor %}
+
+            </form>
+        </div>
+
+    </div>
+
+    <!-- Submit always visible floating button -->
+    <div class="floating-submit">
+        <button type="button" class="btn btn-success btn-glow" onclick="confirmSubmit()">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span data-en="Submit" data-ar="تسليم">Submit</span>
+        </button>
+    </div>
+
+</div>
+
+<!-- Confirm Submit Modal -->
+<div class="modal-overlay" id="submitModal">
+    <div class="modal glass-card">
+        <div class="modal-icon"><i class="fa-solid fa-paper-plane"></i></div>
+        <h3 class="modal-title" data-en="Submit Exam?" data-ar="هل تريد تسليم الاختبار؟">Submit Exam?</h3>
+        <p class="modal-body" id="modalBody">You have answered <strong id="answeredCount">0</strong> of <strong>{{ questions|length }}</strong> questions.</p>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeModal()">
+                <span data-en="Continue" data-ar="متابعة">Continue</span>
+            </button>
+            <button class="btn btn-success btn-glow" onclick="document.getElementById('examForm').submit()">
+                <i class="fa-solid fa-check"></i>
+                <span data-en="Submit Now" data-ar="تسليم الآن">Submit Now</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const TOTAL_QUESTIONS = {{ questions|length }};
+const DURATION_MINUTES = {{ exam.duration }};
+
+// Guard against back-button re-submission
+window.onpageshow = function(e) {
+    if (e.persisted) window.location.reload();
+};
+</script>
+<script src="{{ url_for('static', filename='js/exam.js') }}"></script>
+{% endblock %}

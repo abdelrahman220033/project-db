@@ -1,0 +1,189 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard — ExamPro{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+
+    <!-- ── Hero Welcome ───────────────────────────────────── -->
+    <section class="welcome-hero">
+        <div class="welcome-content">
+            <div class="welcome-text">
+                <p class="welcome-greeting" data-en="Good day," data-ar="يوم سعيد،">Good day,</p>
+                <h1 class="welcome-name">{{ session['full_name'] }}</h1>
+                <p class="welcome-sub">
+                    <span data-en="Ready to demonstrate your knowledge?" data-ar="هل أنت مستعد لإثبات معرفتك؟">Ready to demonstrate your knowledge?</span>
+                </p>
+            </div>
+            <div class="welcome-badge">
+                <div class="badge-circle">
+                    <span class="badge-letter">{{ session['full_name'][0].upper() }}</span>
+                </div>
+                {% if session.get('student_id') %}
+                <div class="badge-id">
+                    <i class="fa-solid fa-id-card"></i> {{ session['student_id'] }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-card glass-card">
+                <i class="fa-solid fa-clipboard-list stat-icon"></i>
+                <div class="stat-value">{{ exams|length }}</div>
+                <div class="stat-label" data-en="Available Exams" data-ar="الاختبارات المتاحة">Available Exams</div>
+            </div>
+            <div class="stat-card glass-card">
+                <i class="fa-solid fa-check-double stat-icon"></i>
+                <div class="stat-value">{{ results|length }}</div>
+                <div class="stat-label" data-en="Completed" data-ar="المكتملة">Completed</div>
+            </div>
+            <div class="stat-card glass-card">
+                <i class="fa-solid fa-trophy stat-icon"></i>
+                <div class="stat-value">
+                    {% if results %}
+                        {{ results|selectattr('passed', 'equalto', 1)|list|length }}
+                    {% else %}0{% endif %}
+                </div>
+                <div class="stat-label" data-en="Passed" data-ar="اجتزت">Passed</div>
+            </div>
+            <div class="stat-card glass-card">
+                <i class="fa-solid fa-percent stat-icon"></i>
+                <div class="stat-value">
+                    {% if results %}
+                        {{ "%.0f"|format(results|map(attribute='percentage')|list|sum / results|length) }}%
+                    {% else %}—{% endif %}
+                </div>
+                <div class="stat-label" data-en="Avg Score" data-ar="متوسط الدرجات">Avg Score</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Available Exams ────────────────────────────────── -->
+    <section class="section">
+        <div class="section-header">
+            <h2 class="section-title">
+                <i class="fa-solid fa-rocket"></i>
+                <span data-en="Available Exams" data-ar="الاختبارات المتاحة">Available Exams</span>
+            </h2>
+        </div>
+
+        {% if exams %}
+        <div class="exam-grid">
+            {% for exam in exams %}
+            <div class="exam-card glass-card {{ 'exam-card--done' if exam.id in attempted_ids else '' }}">
+                <div class="exam-card-header">
+                    <div class="exam-icon">
+                        <i class="fa-solid fa-file-pen"></i>
+                    </div>
+                    {% if exam.id in attempted_ids %}
+                    <span class="badge badge--done">
+                        <i class="fa-solid fa-lock"></i>
+                        <span data-en="Completed" data-ar="مكتمل">Completed</span>
+                    </span>
+                    {% else %}
+                    <span class="badge badge--open">
+                        <i class="fa-solid fa-circle-dot"></i>
+                        <span data-en="Available" data-ar="متاح">Available</span>
+                    </span>
+                    {% endif %}
+                </div>
+
+                <h3 class="exam-card-title lang-en">{{ exam.title }}</h3>
+                <h3 class="exam-card-title lang-ar" style="display:none">{{ exam.title_ar or exam.title }}</h3>
+
+                <p class="exam-card-desc lang-en">{{ exam.description[:120] + '...' if exam.description and exam.description|length > 120 else exam.description }}</p>
+                <p class="exam-card-desc lang-ar" style="display:none">{{ (exam.description_ar or exam.description or '')[:120] }}</p>
+
+                <div class="exam-meta">
+                    <span><i class="fa-regular fa-clock"></i> {{ exam.duration }} <span data-en="min" data-ar="دقيقة">min</span></span>
+                    <span><i class="fa-solid fa-bullseye"></i> <span data-en="Pass" data-ar="النجاح">Pass</span>: {{ exam.pass_score }}%</span>
+                </div>
+
+                {% if exam.id in attempted_ids %}
+                    <a href="{{ url_for('result', exam_id=exam.id) }}" class="btn btn-outline btn-full">
+                        <i class="fa-solid fa-chart-bar"></i>
+                        <span data-en="View Result" data-ar="عرض النتيجة">View Result</span>
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('exam', exam_id=exam.id) }}" class="btn btn-primary btn-full btn-glow">
+                        <i class="fa-solid fa-play"></i>
+                        <span data-en="Start Exam" data-ar="ابدأ الاختبار">Start Exam</span>
+                    </a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state glass-card">
+            <i class="fa-solid fa-box-open"></i>
+            <p data-en="No exams available at the moment." data-ar="لا توجد اختبارات متاحة في الوقت الحالي.">No exams available at the moment.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- ── Previous Results ───────────────────────────────── -->
+    {% if results %}
+    <section class="section">
+        <div class="section-header">
+            <h2 class="section-title">
+                <i class="fa-solid fa-history"></i>
+                <span data-en="Previous Results" data-ar="النتائج السابقة">Previous Results</span>
+            </h2>
+        </div>
+
+        <div class="results-table-wrap glass-card">
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th data-en="Exam" data-ar="الاختبار">Exam</th>
+                        <th data-en="Score" data-ar="الدرجة">Score</th>
+                        <th data-en="Percentage" data-ar="النسبة">Percentage</th>
+                        <th data-en="Status" data-ar="الحالة">Status</th>
+                        <th data-en="Date" data-ar="التاريخ">Date</th>
+                        <th data-en="Action" data-ar="الإجراء">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in results %}
+                <tr class="result-row">
+                    <td>
+                        <span class="lang-en">{{ r.title }}</span>
+                        <span class="lang-ar" style="display:none">{{ r.title_ar or r.title }}</span>
+                    </td>
+                    <td><strong>{{ r.score }} / {{ r.total_marks }}</strong></td>
+                    <td>
+                        <div class="mini-bar">
+                            <div class="mini-fill" style="width:{{ r.percentage }}%; background: {{ '#10b981' if r.passed else '#ef4444' }}"></div>
+                        </div>
+                        {{ r.percentage }}%
+                    </td>
+                    <td>
+                        {% if r.passed %}
+                        <span class="status-badge status-pass">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span data-en="PASSED" data-ar="ناجح">PASSED</span>
+                        </span>
+                        {% else %}
+                        <span class="status-badge status-fail">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                            <span data-en="FAILED" data-ar="راسب">FAILED</span>
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>{{ r.submitted_at.strftime('%Y-%m-%d') if r.submitted_at else '—' }}</td>
+                    <td>
+                        <a href="{{ url_for('result', exam_id=r.exam_id) }}" class="btn btn-sm btn-outline">
+                            <i class="fa-solid fa-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+</div>
+{% endblock %}

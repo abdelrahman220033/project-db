@@ -1,0 +1,149 @@
+{% extends "layout.html" %}
+{% block title %}Register — ExamPro{% endblock %}
+
+{% block content %}
+<div class="auth-page auth-page--wide">
+    <div class="auth-card glass-card">
+
+        <div class="auth-header">
+            <div class="auth-icon"><i class="fa-solid fa-user-plus"></i></div>
+            <h1 class="auth-title">
+                <span data-en="Create Account" data-ar="إنشاء حساب">Create Account</span>
+            </h1>
+            <p class="auth-subtitle">
+                <span data-en="Join the examination portal" data-ar="انضم إلى بوابة الاختبارات">Join the examination portal</span>
+            </p>
+        </div>
+
+        <form method="POST" action="{{ url_for('register') }}" class="auth-form" id="registerForm" novalidate>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" data-en="Full Name" data-ar="الاسم الكامل">Full Name</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-user input-icon"></i>
+                        <input type="text" name="full_name" class="form-input"
+                               value="{{ full_name|default('') }}"
+                               placeholder="Ahmed Mohamed"
+                               minlength="3" required/>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" data-en="Student ID" data-ar="رقم الطالب">Student ID</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-id-badge input-icon"></i>
+                        <input type="text" name="student_id" class="form-input"
+                               value="{{ student_id|default('') }}"
+                               placeholder="STU-2024-001"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" data-en="Email Address" data-ar="البريد الإلكتروني">Email Address</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-envelope input-icon"></i>
+                    <input type="email" name="email" class="form-input"
+                           value="{{ email|default('') }}"
+                           placeholder="student@university.edu"
+                           required/>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" data-en="Password" data-ar="كلمة المرور">Password</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-lock input-icon"></i>
+                        <input type="password" name="password" class="form-input" id="regPassword"
+                               placeholder="Min 8 chars, 1 uppercase, 1 number"
+                               minlength="8" required/>
+                        <button type="button" class="password-toggle" onclick="togglePassword('regPassword')">
+                            <i class="fa-solid fa-eye" id="regPassword-icon"></i>
+                        </button>
+                    </div>
+                    <!-- Password strength bar -->
+                    <div class="password-strength" id="strengthBar">
+                        <div class="strength-fill" id="strengthFill"></div>
+                    </div>
+                    <span class="strength-label" id="strengthLabel"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" data-en="Confirm Password" data-ar="تأكيد كلمة المرور">Confirm Password</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-lock-open input-icon"></i>
+                        <input type="password" name="confirm_password" class="form-input" id="confirmPassword"
+                               placeholder="••••••••" required/>
+                        <button type="button" class="password-toggle" onclick="togglePassword('confirmPassword')">
+                            <i class="fa-solid fa-eye" id="confirmPassword-icon"></i>
+                        </button>
+                    </div>
+                    <span class="match-label" id="matchLabel"></span>
+                </div>
+            </div>
+
+            <!-- Password requirements list -->
+            <div class="pw-requirements">
+                <div class="pw-req" id="req-len"><i class="fa-solid fa-circle-dot"></i> <span data-en="At least 8 characters" data-ar="8 أحرف على الأقل">At least 8 characters</span></div>
+                <div class="pw-req" id="req-upper"><i class="fa-solid fa-circle-dot"></i> <span data-en="One uppercase letter" data-ar="حرف كبير واحد">One uppercase letter</span></div>
+                <div class="pw-req" id="req-num"><i class="fa-solid fa-circle-dot"></i> <span data-en="One number" data-ar="رقم واحد">One number</span></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full btn-glow" id="regSubmit">
+                <span data-en="Create Account" data-ar="إنشاء الحساب">Create Account</span>
+                <i class="fa-solid fa-user-plus"></i>
+            </button>
+
+        </form>
+
+        <p class="auth-switch">
+            <span data-en="Already have an account?" data-ar="هل لديك حساب بالفعل؟">Already have an account?</span>
+            <a href="{{ url_for('login') }}" data-en="Sign in" data-ar="تسجيل الدخول">Sign in</a>
+        </p>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Password strength checker
+const pwInput = document.getElementById('regPassword');
+const confirmInput = document.getElementById('confirmPassword');
+const fill = document.getElementById('strengthFill');
+const label = document.getElementById('strengthLabel');
+const matchLabel = document.getElementById('matchLabel');
+
+function checkStrength(pw) {
+    let score = 0;
+    if (pw.length >= 8) { score++; document.getElementById('req-len').classList.add('met'); }
+    else { document.getElementById('req-len').classList.remove('met'); }
+    if (/[A-Z]/.test(pw)) { score++; document.getElementById('req-upper').classList.add('met'); }
+    else { document.getElementById('req-upper').classList.remove('met'); }
+    if (/\d/.test(pw)) { score++; document.getElementById('req-num').classList.add('met'); }
+    else { document.getElementById('req-num').classList.remove('met'); }
+    if (/[^a-zA-Z0-9]/.test(pw)) score++;
+
+    const levels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+    const colors = ['', '#ef4444', '#f59e0b', '#3b82f6', '#10b981'];
+    fill.style.width = (score * 25) + '%';
+    fill.style.background = colors[score] || '#ef4444';
+    label.textContent = levels[score] || '';
+    label.style.color = colors[score] || '#ef4444';
+}
+
+pwInput.addEventListener('input', () => checkStrength(pwInput.value));
+confirmInput.addEventListener('input', () => {
+    if (confirmInput.value === '') { matchLabel.textContent = ''; return; }
+    if (confirmInput.value === pwInput.value) {
+        matchLabel.textContent = '✓ Passwords match';
+        matchLabel.style.color = '#10b981';
+    } else {
+        matchLabel.textContent = '✗ Passwords do not match';
+        matchLabel.style.color = '#ef4444';
+    }
+});
+</script>
+{% endblock %}

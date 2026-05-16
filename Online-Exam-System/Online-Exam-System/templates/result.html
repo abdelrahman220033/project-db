@@ -1,0 +1,158 @@
+{% extends "layout.html" %}
+{% block title %}Result — ExamPro{% endblock %}
+
+{% block content %}
+<div class="result-page">
+
+    <!-- ── Score Hero ───────────────────────────────────── -->
+    <div class="score-hero glass-card">
+        <div class="score-ring-wrap">
+            <svg class="score-ring" viewBox="0 0 200 200">
+                <circle class="ring-bg" cx="100" cy="100" r="85"/>
+                <circle class="ring-fill {{ 'ring-pass' if result.passed else 'ring-fail' }}"
+                        cx="100" cy="100" r="85"
+                        stroke-dasharray="534"
+                        stroke-dashoffset="{{ 534 - (534 * result.percentage / 100)|int }}"
+                        id="ringFill"/>
+            </svg>
+            <div class="score-inner">
+                <span class="score-pct" id="scoreCounter">0%</span>
+                <span class="score-raw">{{ result.score }} / {{ result.total_marks }}</span>
+            </div>
+        </div>
+
+        <div class="score-details">
+            <div class="result-verdict {{ 'verdict-pass' if result.passed else 'verdict-fail' }}">
+                {% if result.passed %}
+                <i class="fa-solid fa-trophy"></i>
+                <span data-en="PASSED" data-ar="ناجح">PASSED</span>
+                {% else %}
+                <i class="fa-solid fa-circle-xmark"></i>
+                <span data-en="FAILED" data-ar="راسب">FAILED</span>
+                {% endif %}
+            </div>
+
+            <h2 class="result-exam-title lang-en">{{ result.title }}</h2>
+            <h2 class="result-exam-title lang-ar" style="display:none">{{ result.title_ar or result.title }}</h2>
+
+            <div class="result-meta-grid">
+                <div class="result-meta-item">
+                    <i class="fa-solid fa-star"></i>
+                    <div>
+                        <span class="meta-label" data-en="Your Score" data-ar="درجتك">Your Score</span>
+                        <span class="meta-value">{{ result.score }} pts</span>
+                    </div>
+                </div>
+                <div class="result-meta-item">
+                    <i class="fa-solid fa-bullseye"></i>
+                    <div>
+                        <span class="meta-label" data-en="Pass Mark" data-ar="درجة النجاح">Pass Mark</span>
+                        <span class="meta-value">{{ result.pass_score }}%</span>
+                    </div>
+                </div>
+                <div class="result-meta-item">
+                    <i class="fa-solid fa-check-circle"></i>
+                    <div>
+                        <span class="meta-label" data-en="Correct" data-ar="إجابات صحيحة">Correct</span>
+                        <span class="meta-value">{{ answers|selectattr('is_correct', 'equalto', 1)|list|length }}</span>
+                    </div>
+                </div>
+                <div class="result-meta-item">
+                    <i class="fa-solid fa-times-circle"></i>
+                    <div>
+                        <span class="meta-label" data-en="Wrong" data-ar="إجابات خاطئة">Wrong</span>
+                        <span class="meta-value">{{ answers|selectattr('is_correct', 'equalto', 0)|list|length }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-glow">
+                <i class="fa-solid fa-gauge"></i>
+                <span data-en="Back to Dashboard" data-ar="العودة للوحة التحكم">Back to Dashboard</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ── Answer Review ─────────────────────────────────── -->
+    <div class="review-section">
+        <h2 class="section-title">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span data-en="Answer Review" data-ar="مراجعة الإجابات">Answer Review</span>
+        </h2>
+
+        {% for a in answers %}
+        <div class="answer-card glass-card {{ 'answer-correct' if a.is_correct else 'answer-wrong' }}">
+
+            <div class="answer-header">
+                <span class="answer-num">Q{{ loop.index }}</span>
+                <span class="answer-verdict">
+                    {% if a.is_correct %}
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span data-en="Correct" data-ar="صحيح">Correct</span>
+                    {% else %}
+                    <i class="fa-solid fa-circle-xmark"></i>
+                    <span data-en="Wrong" data-ar="خاطئ">Wrong</span>
+                    {% endif %}
+                </span>
+                <span class="answer-pts">{{ a.points }} <span data-en="pt" data-ar="نقطة">pt</span></span>
+            </div>
+
+            <p class="answer-question lang-en">{{ a.question_text }}</p>
+            <p class="answer-question lang-ar" style="display:none">{{ a.question_text_ar or a.question_text }}</p>
+
+            <div class="answer-comparison">
+                <div class="answer-box {{ 'correct-box' if a.is_correct else 'wrong-box' }}">
+                    <span class="answer-box-label" data-en="Your Answer" data-ar="إجابتك">Your Answer</span>
+                    <span class="answer-box-val">
+                        {% if a.user_answer %}
+                            {% if a.question_type == 'mcq' and a.choices_map %}
+                                <strong>{{ a.user_answer }}</strong> — <span class="lang-en">{{ a.choices_map.get(a.user_answer, a.user_answer) }}</span><span class="lang-ar" style="display:none">{{ a.choices_map_ar.get(a.user_answer, a.user_answer) }}</span>
+                            {% else %}
+                                {{ a.user_answer }}
+                            {% endif %}
+                        {% else %}
+                            <em data-en="Not answered" data-ar="لم تتم الإجابة">Not answered</em>
+                        {% endif %}
+                    </span>
+                </div>
+
+                {% if not a.is_correct %}
+                <div class="answer-box correct-box">
+                    <span class="answer-box-label" data-en="Correct Answer" data-ar="الإجابة الصحيحة">Correct Answer</span>
+                    <span class="answer-box-val">
+                        {% if a.question_type == 'mcq' and a.choices_map %}
+                            <strong>{{ a.correct_answer }}</strong> — <span class="lang-en">{{ a.choices_map.get(a.correct_answer, a.correct_answer) }}</span><span class="lang-ar" style="display:none">{{ a.choices_map_ar.get(a.correct_answer, a.correct_answer) }}</span>
+                        {% else %}
+                            {{ a.correct_answer }}
+                        {% endif %}
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Animate score counter
+const target = {{ result.percentage }};
+const el = document.getElementById('scoreCounter');
+const ring = document.getElementById('ringFill');
+let current = 0;
+const interval = setInterval(() => {
+    current = Math.min(current + 1, target);
+    el.textContent = current.toFixed(1) + '%';
+    if (current >= target) clearInterval(interval);
+}, 20);
+
+// Animate ring
+setTimeout(() => {
+    ring.style.transition = 'stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1)';
+}, 200);
+</script>
+{% endblock %}
